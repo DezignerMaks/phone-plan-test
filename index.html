@@ -36,6 +36,7 @@ button:disabled{opacity:.45}
 .row+.row,.kv+.row{margin-top:8px}
 .grow{flex:1}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin-top:6px}.kv span{color:#5a6a76}
+.ask{margin:6px 0;color:#5a6a76;font-size:15px}
 .wk button{flex:1;padding:8px 4px;border:3px solid transparent}
 #bar{display:flex;gap:10px;align-items:center;padding:6px calc(10px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));background:#fff;border-top:1px solid #cdd6dc}
 #prog{flex:1;display:flex;flex-wrap:wrap;gap:2px 12px;font-size:14px}
@@ -68,7 +69,7 @@ button:disabled{opacity:.45}
 </div>
 
 <div id="app" hidden>
-  <div id="top"><b>Пробний план<small>версія 1 · вигаданий</small></b>
+  <div id="top"><b>Пробний план<small>версія 2 · вигаданий</small></b>
     <div class="seg"><button id="b2" class="on">2D</button><button id="b3">3D</button></div>
     <button id="bc">Перевірка</button></div>
   <div id="map"><canvas id="c2"></canvas><canvas id="c3" hidden></canvas><button id="fit" aria-label="Показати все">⤢</button></div>
@@ -162,6 +163,7 @@ function mark(w, on) {
   const t = Math.max(Date.now(), J.ev.reduce((m, e) => Math.max(m, +e.t || 0), 0) + 1);
   J.ev.push({ id: uid(), t, who: $('who').value.trim() || 'телефон', w: WK[w][0], on: on ? 1 : 0, r: [...sel.rows].sort((a, b) => a - b) });
   replay(); save(); bar(); card(); v3.col = 0; redraw();
+  say((on ? '✓ ' + WK[w][1] + ': збережено' : WK[w][1] + ': скасовано') + ', рядів ' + sel.rows.size);
 }
 const unsent = () => { const s = new Set(J.sent); return J.ev.filter(e => !s.has(e.id)); };
 function merge(o) {
@@ -188,8 +190,9 @@ function save() {
 const refresh = () => { replay(); bar(); card(); v3.col = 0; redraw(); };
 document.addEventListener('visibilitychange', async () => { if (document.hidden) return; absorb(parse(lsGet('j'))); absorb(parse(await dbGet('j'))); refresh(); });
 async function loadMem() {
-  const a = parse(lsGet('j')); absorb(a);
+  const keepSel = lsGet('sel'); absorb(parse(lsGet('j')));
   idb = await dbOpen();
+  (keepSel || '').split(',').forEach(n => { if (rows[n - 1] && !sel.cab) sel.rows.add(+n); });
   absorb(parse(await dbGet('j')));
   const re = performance.getEntriesByType('navigation')[0]?.type === 'reload', up = n => (+n || 0) + (re && +n ? 0 : 1);
   const n1 = up(lsGet('n')), n2 = up(await dbGet('n'));
@@ -409,11 +412,13 @@ const el = (t, p, ...k) => { const e = Object.assign(document.createElement(t), 
 const num = x => x.toLocaleString('uk-UA', { maximumFractionDigits: 0 });
 const cen = (x, y, k) => { if (mode === 2) { v.x = x; v.y = y; if (k) v.k = k; } else { cam.x = x; cam.y = y; if (k) cam.d = H / (2 * Math.tan(.42) * k); } };
 function card() {
-  const c = $('card'), had = c.hidden; c.replaceChildren(); c.hidden = !sel.rows.size && !sel.cab;
+  if (!busy) lsSet('sel', [...sel.rows].join());
+  const c = $('card'); c.replaceChildren(); c.hidden = !sel.rows.size && !sel.cab;
   const x = el('button', { textContent: '✕', onclick: () => { sel.rows.clear(); sel.cab = null; card(); redraw(); } }); x.setAttribute('aria-label', 'Закрити');
   if (sel.rows.size) {
     const a = [...sel.rows].sort((p, q) => p - q), n = a.reduce((s, r) => s + rows[r - 1].n, 0);
     c.append(el('div', { className: 'row' }, el('h2', { textContent: (a.length === 1 ? 'Ряд ' + a[0] : a.length < 5 ? 'Ряди ' + a.join(', ') : 'Рядів: ' + a.length) + ' · столів: ' + n }), x));
+    c.append(el('div', { className: 'ask', textContent: 'Що вже зроблено на цих рядах?' }));
     c.append(el('div', { className: 'row wk' }, ...WK.map((w, i) => { const all = a.every(r => st[r - 1][i]), b = el('button', { textContent: (all ? '✓ ' : '') + w[1], onclick: () => mark(i, !all) }); b.style.borderColor = w[2]; if (all) { b.style.background = w[2]; b.style.color = '#fff'; } return b; })));
   } else if (sel.cab) {
     const q = sel.cab, i = sel.more.indexOf(q), m = sel.more.length, step = d => { sel.cab = sel.more[(i + d + m) % m]; card(); redraw(); };
@@ -433,6 +438,7 @@ function bar() {
 let mt = 0; function say(t) { $('msg').textContent = t; $('msg').hidden = false; clearTimeout(mt); mt = setTimeout(() => $('msg').hidden = true, 3500); }
 
 /* ---------- перевірка ---------- */
+let busy = false;
 const RES = new Map(), IC = { ok: '✓', bad: '✕', warn: '!', none: '–' };
 function set(id, name, s, txt) { RES.set(id, [name, s, txt]); const L = $('list'); if (!L) return; L.replaceChildren(...[...RES.values()].map(r => el('div', { className: r[1] }, el('i', { textContent: IC[r[1]] }), el('b', { textContent: r[0] }), el('span', { textContent: r[2] })))); }
 const shareable = () => { try { return !!(navigator.canShare && navigator.share && navigator.canShare({ files: [new File(['x'], 'a.txt', { type: 'text/plain' })] })); } catch { return false; } };
@@ -460,7 +466,6 @@ async function env() {
 }
 const frames = (n, f) => new Promise(ok => { const t = []; let i = 0, p = 0, guard = setTimeout(() => { i = n + 1; ok(t.length > 3 ? sum() : null); }, 8000), sum = () => { t.sort((a, b) => a - b); return { fps: 1000 / (t.reduce((a, b) => a + b, 0) / t.length), low: 1000 / t[Math.floor(t.length * .9)] }; }; const s = now => { if (i > n) return; if (i) t.push(now - p); p = now; if (i++ >= n) { clearTimeout(guard); return ok(sum()); } f(i / n); requestAnimationFrame(s); }; requestAnimationFrame(s); });
 const rate = r => !r ? ['bad', 'не встигло'] : [r.fps >= 24 ? 'ok' : r.fps >= 12 ? 'warn' : 'bad', num(r.fps) + ' кадрів/с, найгірше ' + num(r.low)];
-let busy = false;
 async function run() {
   if (busy) return; busy = true; $('run').disabled = true; $('chk').hidden = true; const keep = { m: mode, v: { ...v }, c: { ...cam }, r: [...sel.rows], q: sel.cab };
   try {

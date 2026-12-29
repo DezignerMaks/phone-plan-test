@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Пробний план">
+<meta name="theme-color" content="#16324a">
+<title>Пробний план</title>
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#13202b;background:#e9ede6}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:10px;background:#e3e9ee;padding:8px 14px;font-weight:600;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button:active{filter:brightness(.92)}
+button.on{background:#16324a;color:#fff}
+button:disabled{opacity:.45}
+[hidden]{display:none!important}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+#top{display:flex;gap:8px;align-items:center;padding:calc(6px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 6px calc(10px + env(safe-area-inset-left));background:#16324a;color:#fff}
+#top b{flex:1;min-width:0;font-size:15px;line-height:1.2}
+#top b small{display:block;font-weight:400;opacity:.8}
+#top button{background:#2b4c69;color:#fff}
+#top button.on{background:#fff;color:#16324a}
+.seg{display:flex}.seg button{border-radius:0;padding:8px 12px}.seg button:first-child{border-radius:10px 0 0 10px}.seg button:last-child{border-radius:0 10px 10px 0}
+#map{position:relative;flex:1;min-height:0;overflow:hidden}
+#map canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#fit{position:absolute;right:calc(10px + env(safe-area-inset-right));top:10px;background:#fff;box-shadow:0 1px 5px #0005}
+#card{padding:10px calc(12px + env(safe-area-inset-right)) 10px calc(12px + env(safe-area-inset-left));background:#fff;box-shadow:0 -2px 10px #0002;max-height:48vh;overflow:auto}
+#card h2{margin:0;font-size:17px;flex:1}
+.row{display:flex;gap:8px;align-items:center}
+.row+.row,.kv+.row{margin-top:8px}
+.grow{flex:1}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin-top:6px}.kv span{color:#5a6a76}
+.wk button{flex:1;padding:8px 4px;border:3px solid transparent}
+#bar{display:flex;gap:10px;align-items:center;padding:6px calc(10px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));background:#fff;border-top:1px solid #cdd6dc}
+#prog{flex:1;display:flex;flex-wrap:wrap;gap:2px 12px;font-size:14px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+#chk{position:fixed;inset:0;background:#fff;overflow:auto;-webkit-overflow-scrolling:touch;padding:calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
+#chk h2{margin:0;font-size:18px;flex:1}
+#list{margin:8px 0;border-top:1px solid #dde3e7}
+#list div{display:flex;gap:8px;padding:5px 0;border-bottom:1px solid #dde3e7;font-size:14.5px}
+#list i{font-style:normal;font-weight:700;width:18px;text-align:center;flex:none}
+#list b{flex:none;width:39%;font-weight:600}
+#list span{flex:1;min-width:0;overflow-wrap:anywhere}
+.ok i{color:#12813a}.bad i{color:#c81e1e}.warn i{color:#b36b00}.none i{color:#8a98a3}
+#chk label{display:block;font-size:14px;color:#5a6a76;margin-top:8px}
+#chk input[type=text]{width:100%;font-size:16px;height:44px;border:1px solid #9fb0bc;border-radius:10px;padding:0 10px;background:#f7f9fa}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.btns button{flex:1 1 40%}
+.pri{background:#12813a;color:#fff}
+#out{width:100%;height:120px;margin-top:8px;font:12px monospace}
+#msg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));background:#13202b;color:#fff;border-radius:10px;padding:9px 14px;max-width:88vw;font-size:15px;z-index:9}
+#cold{position:fixed;inset:0;z-index:20;background:#fff;padding:24px 18px;overflow:auto;text-align:center}
+#cold svg{width:100%;max-width:420px;height:auto}
+</style>
+</head>
+<body>
+<!-- Видно, лише коли скрипти на сторінці не працюють: так виглядає файл у перегляді, що їх не запускає. -->
+<div id="cold">
+<svg viewBox="0 0 200 120" role="img" aria-label="Пробний план"><rect width="200" height="120" fill="#dfe7d6"/><rect x="96" width="8" height="120" fill="#b9b4a8"/><g fill="#5b7da0"><path d="M8 10h80v7H8zM8 24h80v7H8zM8 38h80v7H8zM8 52h80v7H8zM8 66h80v7H8zM8 80h80v7H8zM8 94h80v7H8zM112 10h80v7h-80zM112 24h80v7h-80zM112 38h80v7h-80zM112 52h80v7h-80zM112 66h80v7h-80zM112 80h80v7h-80zM112 94h80v7h-80z"/></g><path d="M50 17v77M150 17v77M50 60h100" stroke="#7a2bd0" stroke-width="1.5" fill="none"/></svg>
+<h1 style="font-size:22px">Тут план не працює</h1>
+<p>Ви бачите лише картинку. Відкрийте план за посиланням або цим файлом у Chrome.</p>
+<p><b>Для перевірки:</b> зробіть знімок цього екрана.</p>
+</div>
+
+<div id="app" hidden>
+  <div id="top"><b>Пробний план<small>версія 1 · вигаданий</small></b>
+    <div class="seg"><button id="b2" class="on">2D</button><button id="b3">3D</button></div>
+    <button id="bc">Перевірка</button></div>
+  <div id="map"><canvas id="c2"></canvas><canvas id="c3" hidden></canvas><button id="fit" aria-label="Показати все">⤢</button></div>
+  <div id="card" hidden></div>
+  <div id="bar"><div id="prog"></div><button id="send">Надіслати</button></div>
+</div>
+
+<div id="chk" hidden>
+  <div class="row"><h2>Перевірка телефона</h2><button id="cx" aria-label="Закрити">✕</button></div>
+  <div class="btns"><button id="run" class="pri" style="flex-basis:100%">Почати перевірку</button></div>
+  <div class="btns"><button id="ph">Зробити фото</button><button id="geo">Де я</button></div>
+  <div id="list"></div>
+  <label>Телефон<input type="text" id="who" placeholder="iPhone 13, iOS 26.1" autocomplete="off"></label>
+  <label>Звідки відкрили<input type="text" id="from" placeholder="Telegram, Viber, Файли, посилання, значок" autocomplete="off"></label>
+  <div class="btns"><button id="rep" class="pri">Надіслати звіт</button><button id="cp">Скопіювати звіт</button><button id="add">Додати журнал з файлу</button></div>
+  <textarea id="out" readonly hidden></textarea>
+  <input type="file" id="fph" accept="image/*" capture="environment" hidden><input type="file" id="fj" accept=".txt,text/plain" hidden>
+</div>
+<div id="msg" hidden></div>
+<script>
+'use strict';
+/* Пробна сторінка для телефонів: вигаданий план у розмірі справжньої станції (~3500 столів, ~7000 сонячних кабелів),
+   журнал і самоперевірка. Без бібліотек і без жодного звернення до інших серверів. */
+const $ = id => document.getElementById(id), T0 = performance.now(), ERR = [];
+addEventListener('error', e => note(e.message + ' @' + e.lineno));
+addEventListener('unhandledrejection', e => note(String(e.reason && e.reason.message || e.reason)));
+function note(m) { if (ERR.length < 5) ERR.push(String(m).slice(0, 160)); set('err', 'Помилки', 'bad', ERR.join('; ')); }
+
+/* ---------- вигаданий план ---------- */
+const TL = 14.3, TW = 4.45, PX = 14.8, PY = 9.6, NR = 48, GAP = 14, XI = 22, NIN = 10;
+const rowY = r => r * PY + (r >= NR ? GAP : 0), YMAX = rowY(2 * NR - 1);
+const zAt = (x, y) => 3 * Math.sin(x / 170) * Math.cos(y / 210) + 2 * Math.sin((x + y) / 260);
+const rows = [], tabs = [], cabs = [], ktps = [], invs = [];
+const KN = {
+  dc: ['Сонячний кабель', '1×6 мм²', '#d21f1f'], ac: ['Кабель інвертора', 'Al 4×240 мм²', '#7a2bd0'],
+  mv: ['Кабель 35 кВ', 'Al 3×(1×120/25) мм²', '#e06a00'], gnd: ['Заземлення', 'пруток Ø10', '#11823b'] };
+const TR = { dc: '0,4 × 0,8 м · труба Ø50', ac: '0,6 × 0,9 м', mv: '0,5 × 1,1 м', gnd: '0,3 × 0,7 м' };
+function cab(k, n, a, b, p, extra) {
+  let L = extra || 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  p.forEach((q, i) => { if (i) L += Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]);
+    x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); });
+  cabs.push({ k, n, a, b, p, L, box: [x0, y0, x1, y1] });
+}
+(function build() {
+  const KY = 9.6;
+  for (const s of [-1, 1]) for (let k = 0; k < 10; k++) {
+    const r = Math.min(2 * NR - 1, Math.floor((k + 0.5) * KY)), no = ktps.length + 1;
+    ktps.push({ no, s, k, x: s * 14, y: rowY(r) - PY / 2 });
+  }
+  const cnt = {};
+  for (let r = 0; r < 2 * NR; r++) for (const s of [-1, 1]) {
+    const nt = Math.round(19 - (s < 0 ? 5 * Math.max(0, (r - 68) / 27) : 5 * Math.max(0, (24 - r) / 24)));
+    const no = rows.length + 1, y = rowY(r), R = { no, s, y, t0: tabs.length, n: nt, x0: 1e9, x1: -1e9 };
+    const mx = s * (XI + NIN * PX + 1.2), K = ktps[(s < 0 ? 0 : 10) + Math.min(9, Math.floor(r / KY))];
+    const i = cnt[K.no] = (cnt[K.no] || 0) + 1, inv = K.no + '.' + i, ay = y - PY / 2;
+    invs.push({ x: mx, y, no: inv });
+    const off = (i - 5) * 0.14;
+    cab('ac', inv, 'Інвертор ' + inv, 'КТП ' + K.no, [[mx, y], [mx + off, y], [mx + off, K.y + off], [K.x + s * 3, K.y + off]], 6);
+    for (let t = 0; t < nt; t++) {
+      const x = s * (XI + PX * (t + 0.5) + (t >= NIN ? 2.4 : 0)), z = zAt(x, y);
+      tabs.push({ x, y, z, row: no, g: (zAt(x + 7, y) - zAt(x - 7, y)) / 14 });
+      R.x0 = Math.min(R.x0, x - TL / 2); R.x1 = Math.max(R.x1, x + TL / 2);
+      for (const pole of [-1, 1]) {
+        const sx = x + pole * 6.5, yy = ay + 0.9 + pole * 0.1 + t * 0.015;
+        cab('dc', inv + '.' + (t + 1) + (pole > 0 ? ' «+»' : ' «−»'), 'Ряд ' + no + ', стіл ' + (t + 1), 'Інвертор ' + inv, [[sx, y], [sx, yy], [mx, yy], [mx, y]], 3);
+      }
+    }
+    rows.push(R);
+  }
+  for (const s of [-1, 1]) for (let l = 0; l < 2; l++) for (let j = 0; j < 5; j++) {
+    const o = s < 0 ? 0 : 10, A = ktps[o + l * 5 + j], B = j < 4 ? ktps[o + l * 5 + j + 1] : null, rx = s * (6 + l * 0.6);
+    const ex = B ? [B.x - s * 3, B.y - 1] : [s * 3, YMAX + 27];
+    cab('mv', 'Лінія ' + ((s < 0 ? 0 : 2) + l + 1) + (B ? '' : ' (вихід)'), 'КТП ' + A.no, B ? 'КТП ' + B.no : 'КРПЗ', [[A.x - s * 3, A.y + 1], [rx, A.y + 1], [rx, ex[1]], ex], 8);
+  }
+  for (const K of ktps) cab('gnd', 'Контур КТП ' + K.no, 'КТП ' + K.no, 'замкнений контур', [[K.x - 4, K.y - 2.6], [K.x + 4, K.y - 2.6], [K.x + 4, K.y + 2.6], [K.x - 4, K.y + 2.6], [K.x - 4, K.y - 2.6]]);
+})();
+const BB = [-XI - 19 * PX - 14, -16, XI + 19 * PX + 14, YMAX + 40];
+const FENCE = [[BB[0], BB[1]], [XI + 14 * PX + 10, BB[1]], [BB[2], rowY(26)], [BB[2], BB[3]], [-XI - 14 * PX - 10, BB[3]], [BB[0], rowY(68)]];
+
+/* ---------- журнал: лише додані записи ---------- */
+const WK = [['pile', 'Сваї', '#e0a100'], ['frame', 'Каркас', '#e0640a'], ['panel', 'Панелі', '#159447']], BASE = '#5b7da0';
+let J = { v: 1, plan: 'test-1', ev: [], sent: [] };
+const st = rows.map(() => [0, 0, 0]);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
+function replay() {
+  st.forEach(a => a.fill(0));
+  [...J.ev].sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1)).forEach(e => { const w = WK.findIndex(x => x[0] === e.w); if (w >= 0) (e.r || []).forEach(n => { if (st[n - 1]) st[n - 1][w] = e.on ? 1 : 0; }); });
+}
+const rowCol = i => st[i][2] ? 3 : st[i][1] ? 2 : st[i][0] ? 1 : 0, COL = [BASE, ...WK.map(w => w[2])];
+function mark(w, on) {
+  const t = Math.max(Date.now(), J.ev.reduce((m, e) => Math.max(m, +e.t || 0), 0) + 1);
+  J.ev.push({ id: uid(), t, who: $('who').value.trim() || 'телефон', w: WK[w][0], on: on ? 1 : 0, r: [...sel.rows].sort((a, b) => a - b) });
+  replay(); save(); bar(); card(); v3.col = 0; redraw();
+}
+const unsent = () => { const s = new Set(J.sent); return J.ev.filter(e => !s.has(e.id)); };
+function merge(o) {
+  if (!o || !Array.isArray(o.ev) || o.plan !== J.plan) return -1;
+  const have = new Set(J.ev.map(e => e.id)); let n = 0;
+  o.ev.forEach(e => { if (e && typeof e.id === 'string' && isFinite(e.t) && Array.isArray(e.r) && !have.has(e.id)) { have.add(e.id); J.ev.push(e); J.sent.push(e.id); n++; } });
+  replay(); save(); bar(); card(); v3.col = 0; redraw(); return n;
+}
+
+/* ---------- пам'ять телефона: два сховища, щоб бачити, котре тримається ---------- */
+const KEY = 'dt-phone-test'; let idb = null, mem = { ls: 0, db: 0 };
+const lsGet = k => { try { return localStorage.getItem(KEY + k); } catch { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(KEY + k, v); return true; } catch { return false; } };
+const dbOpen = () => new Promise(ok => { try { const q = indexedDB.open(KEY, 1); q.onupgradeneeded = () => q.result.createObjectStore('s'); q.onsuccess = () => ok(q.result); q.onerror = q.onblocked = () => ok(null); setTimeout(() => ok(null), 3000); } catch { ok(null); } });
+const dbGet = k => new Promise(ok => { if (!idb) return ok(null); try { const q = idb.transaction('s').objectStore('s').get(k); q.onsuccess = () => ok(q.result ?? null); q.onerror = () => ok(null); } catch { ok(null); } });
+const dbSet = (k, v) => new Promise(ok => { if (!idb) return ok(false); try { const t = idb.transaction('s', 'readwrite'); t.objectStore('s').put(v, k); t.oncomplete = () => ok(true); t.onerror = t.onabort = () => ok(false); } catch { ok(false); } });
+const parse = s => { try { const o = JSON.parse(s); return o && o.plan === J.plan && Array.isArray(o.ev) ? o : null; } catch { return null; } };
+const absorb = o => { if (!o) return; const h = new Set(J.ev.map(e => e.id)); J.ev.push(...o.ev.filter(e => !h.has(e.id))); J.sent = [...new Set([...J.sent, ...(o.sent || [])])]; };
+// Дві вкладки чи вкладка й значок — одна пам'ять: перед записом береться й чуже, інакше остання вкладка стерла б записи іншої.
+function save() {
+  absorb(parse(lsGet('j'))); lsSet('j', JSON.stringify(J));
+  if (idb) try { const o = idb.transaction('s', 'readwrite').objectStore('s'), q = o.get('j'); q.onsuccess = () => { absorb(parse(q.result)); o.put(JSON.stringify(J), 'j'); }; } catch {}
+}
+const refresh = () => { replay(); bar(); card(); v3.col = 0; redraw(); };
+document.addEventListener('visibilitychange', async () => { if (document.hidden) return; absorb(parse(lsGet('j'))); absorb(parse(await dbGet('j'))); refresh(); });
+async function loadMem() {
+  const a = parse(lsGet('j')); absorb(a);
+  idb = await dbOpen();
+  absorb(parse(await dbGet('j')));
+  const re = performance.getEntriesByType('navigation')[0]?.type === 'reload', up = n => (+n || 0) + (re && +n ? 0 : 1);
+  const n1 = up(lsGet('n')), n2 = up(await dbGet('n'));
+  const w1 = lsSet('n', n1), w2 = await dbSet('n', n2);
+  mem = { ls: w1 ? n1 : 0, db: w2 ? n2 : 0 };
+  $('who').value ||= lsGet('who') || ''; $('from').value ||= lsGet('from') || '';
+  save(); refresh();
+  const txt = n => n ? 'відкриття № ' + n : 'немає';
+  const best = Math.max(mem.ls, mem.db);
+  set('mem', 'Пам’ять журналу', !best ? 'bad' : best > 1 ? 'ok' : 'none', `основна: ${txt(mem.db)}; запасна: ${txt(mem.ls)}; записів ${J.ev.length}` + (best === 1 ? '. Закрийте й відкрийте ще раз' : ''));
+  const cr = lsGet('try'); if (cr) { set('crash', 'Падіння', 'bad', 'минулого разу сторінка впала на: ' + cr); lsSet('try', ''); }
+}
+
+/* ---------- полотно 2D ---------- */
+const c2 = $('c2'), g2 = c2.getContext('2d'), v = { x: 0, y: 0, k: 1 }, sel = { rows: new Set(), cab: null, more: [] };
+let W = 1, H = 1, dpr = 1, mode = 2, raf = 0;
+function size() {
+  const b = $('map').getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1); W = Math.max(1, b.width); H = Math.max(1, b.height);
+  for (const c of [c2, c3]) { const w = Math.round(W * dpr), h = Math.round(H * dpr); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } }
+}
+function fit() {
+  v.x = (BB[0] + BB[2]) / 2; v.y = (BB[1] + BB[3]) / 2; v.k = Math.min(W / (BB[2] - BB[0]), H / (BB[3] - BB[1])) * 0.96;
+  Object.assign(cam, { x: v.x, y: v.y - 40, yaw: 0, pit: 0.75, d: 1.35 * Math.max((BB[3] - BB[1]), (BB[2] - BB[0]) * H / W) });
+}
+const redraw = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; mode === 3 ? draw3() : draw2(); }); };
+const line = (g, p, X, Y) => { g.moveTo(X(p[0][0]), Y(p[0][1])); for (let i = 1; i < p.length; i++) g.lineTo(X(p[i][0]), Y(p[i][1])); };
+function draw2(allDc) {
+  const g = g2, k = v.k * dpr, w = c2.width, h = c2.height, X = x => (x - v.x) * k + w / 2, Y = y => h / 2 - (y - v.y) * k;
+  const q = [v.x - w / 2 / k, v.y - h / 2 / k, v.x + w / 2 / k, v.y + h / 2 / k], vis = b => b[2] >= q[0] && b[0] <= q[2] && b[3] >= q[1] && b[1] <= q[3];
+  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#e9ede6'; g.fillRect(0, 0, w, h);
+  ground(g, X, Y, k, dpr);
+  const P = [new Path2D(), new Path2D(), new Path2D(), new Path2D()], tw = TL * k, th = TW * k;
+  for (let i = 0; i < rows.length; i++) { const R = rows[i]; if (!vis([R.x0, R.y - 3, R.x1, R.y + 3])) continue; const p = P[rowCol(i)]; for (let t = R.t0; t < R.t0 + R.n; t++) p.rect(X(tabs[t].x) - tw / 2, Y(R.y) - th / 2, tw, th); }
+  P.forEach((p, i) => { g.fillStyle = COL[i]; g.fill(p); });
+  g.lineJoin = 'round';
+  const dc = allDc || v.k > 1.6;
+  for (const kind of ['dc', 'gnd', 'ac', 'mv']) {
+    if (kind === 'dc' && !dc) continue;
+    g.strokeStyle = KN[kind][2]; g.lineWidth = (kind === 'dc' ? 1 : kind === 'mv' ? 2.4 : 1.6) * dpr; g.beginPath();
+    for (const c of cabs) if (c.k === kind && (allDc || vis(c.box))) line(g, c.p, X, Y);
+    g.stroke();
+  }
+  const kw = Math.max(6 * k, 7 * dpr), kh = Math.max(2.6 * k, 5 * dpr), iw = Math.max(1.1 * k, 2.5 * dpr);
+  g.fillStyle = '#7a2bd0'; for (const i of invs) g.fillRect(X(i.x) - iw / 2, Y(i.y) - iw / 2, iw, iw);
+  g.fillStyle = '#12293c'; for (const K of ktps) g.fillRect(X(K.x) - kw / 2, Y(K.y) - kh / 2, kw, kh);
+  g.fillRect(X(-6), Y(YMAX + 30), 12 * k, 6 * k);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (v.k > 0.55) { g.font = `700 ${12 * dpr}px system-ui,sans-serif`; for (const K of ktps) if (vis([K.x, K.y, K.x, K.y])) { g.textAlign = K.s < 0 ? 'right' : 'left'; tag(g, 'КТП ' + K.no, X(K.x) - K.s * kw / 2, Y(K.y) - kh / 2 - 9 * dpr); } g.textAlign = 'center'; }
+  if (v.k > 2.2) { g.font = `600 ${12 * dpr}px system-ui,sans-serif`; for (const R of rows) if (R.y > q[1] && R.y < q[3]) { const x = Math.max(R.x0, q[0]) + 22 / v.k; if (x < Math.min(R.x1, q[2])) tag(g, 'Ряд ' + R.no, X(x), Y(R.y)); } }
+  if (sel.rows.size) { g.strokeStyle = '#ff2bd6'; g.lineWidth = 3 * dpr; g.beginPath(); for (const n of sel.rows) { const R = rows[n - 1]; g.rect(X(R.x0) - 3 * dpr, Y(R.y) - th / 2 - 3 * dpr, (R.x1 - R.x0) * k + 6 * dpr, th + 6 * dpr); } g.stroke(); }
+  if (sel.cab) { const c = sel.cab;
+    for (const [lw, s] of [[9, '#fff'], [5, '#ff2bd6']]) { g.strokeStyle = s; g.lineWidth = lw * dpr; g.beginPath(); line(g, c.p, X, Y); g.stroke(); }
+    for (const p of [c.p[0], c.p[c.p.length - 1]]) { g.beginPath(); g.arc(X(p[0]), Y(p[1]), 7 * dpr, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 3 * dpr; g.strokeStyle = '#ff2bd6'; g.stroke(); } }
+}
+function tag(g, t, x, y) { g.lineWidth = 4 * dpr; g.strokeStyle = '#ffffffe6'; g.lineJoin = 'round'; g.strokeText(t, x, y); g.fillStyle = '#13202b'; g.fillText(t, x, y); }
+function ground(g, X, Y, k, d) {
+  const F = (p, c) => { g.beginPath(); line(g, p, X, Y); g.closePath(); if (c) { g.fillStyle = c; g.fill(); } };
+  F(FENCE, '#dbe5cf'); g.strokeStyle = '#6a7680'; g.lineWidth = 1.5 * d; g.stroke();
+  g.strokeStyle = '#b9b4a8'; g.lineWidth = Math.max(5 * k, 2 * d); g.beginPath();
+  line(g, [[0, BB[1]], [0, YMAX + 24]], X, Y); line(g, [[BB[0] + 6, rowY(NR) - 11.8], [BB[2] - 6, rowY(NR) - 11.8]], X, Y); g.stroke();
+}
+
+/* ---------- 3D ---------- */
+const c3 = $('c3'), cam = { x: 0, y: 0, yaw: 0, pit: 0.75, d: 900 }, v3 = { gl: null, col: 0, fine: true };
+const VS = `#version 300 es
+precision highp float;precision highp int;uniform mat4 M;uniform int kind;uniform vec2 px;uniform float lw;uniform vec3 pal[4];
+layout(location=0) in vec3 p;layout(location=1) in vec3 n;layout(location=2) in vec4 c;
+layout(location=3) in vec4 i0;layout(location=4) in vec4 i1;layout(location=5) in vec3 i2;
+out vec4 col;out vec2 uv;out float lit;
+void main(){lit=1.;uv=vec2(0.);col=c;
+ if(kind==0){uv=n.xy;gl_Position=M*vec4(p,1.);col=vec4(0.);}
+ else if(kind==1){vec3 q=p;q.z+=q.x*i1.x;q+=i0.xyz;gl_Position=M*vec4(q,1.);lit=.62+.38*max(0.,dot(n,normalize(vec3(-.35,-.6,.8))));if(c.a<.5){col=vec4(pal[int(i0.w+.5)],0.);uv=p.xy;}}
+ else if(kind==2){gl_Position=M*vec4(p,1.);lit=.62+.38*max(0.,dot(n,normalize(vec3(-.35,-.6,.8))));}
+ else{vec4 a=M*vec4(i0.xyz,1.),b=M*vec4(i1.xyz,1.);float e=.5;if(a.w<e&&b.w<e){gl_Position=vec4(2.,2.,2.,1.);return;}
+  if(a.w<e)a=mix(a,b,(e-a.w)/(b.w-a.w));else if(b.w<e)b=mix(b,a,(e-b.w)/(a.w-b.w));
+  vec2 A=a.xy/a.w*px,B=b.xy/b.w*px,d=B-A;float l=length(d);d=l>.001?d/l:vec2(1.,0.);vec4 q=p.x<.5?a:b;
+  q.xy+=(vec2(-d.y,d.x)*p.y+d*(p.x-.5)*.6)*lw/px*q.w;gl_Position=q;col=vec4(i2,1.);}
+}`, FS = `#version 300 es
+precision highp float;precision highp int;uniform sampler2D tx;uniform int kind;in vec4 col;in vec2 uv;in float lit;out vec4 o;
+void main(){vec3 c=col.rgb;if(kind==0)c=texture(tx,uv).rgb;
+ else if(kind==1&&col.a<.5){vec2 w=fwidth(uv),g=abs(fract(uv/vec2(1.15,2.22)+.5)-.5)*vec2(1.15,2.22);float f=clamp(1.4-max(w.x,w.y)*3.,0.,1.);if(g.x<.02+w.x*.5||g.y<.02+w.y*.5)c=mix(c,vec3(.92),.75*f);}
+ o=vec4(c*lit,1.);}`;
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+function box(o, cx, cy, cz, sx, sy, sz, tilt, c, a) {
+  const C = Math.cos(tilt), S = Math.sin(tilt), R = (y, z) => [y * C - z * S, y * S + z * C];
+  for (const [ax, sg] of [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1], [2, -1]]) {
+    const u = (ax + 1) % 3, w = (ax + 2) % 3, q = [];
+    for (const [a1, b1] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const e = [0, 0, 0]; e[ax] = sg; e[u] = a1 * sg; e[w] = b1; q.push(e); }
+    const nn = [0, 0, 0]; nn[ax] = sg; const nr = R(nn[1], nn[2]);
+    for (const i of [0, 1, 2, 0, 2, 3]) { const e = q[i], r = R(e[1] * sy / 2, e[2] * sz / 2); o.push(cx + e[0] * sx / 2, cy + r[0], cz + r[1], nn[0], nr[0], nr[1], c[0], c[1], c[2], a); }
+  }
+}
+function init3() {
+  const gl = c3.getContext('webgl2', { antialias: true, stencil: true, alpha: false, powerPreference: 'high-performance' });
+  if (!gl) return false; v3.gl = gl;
+  const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS) && !gl.isContextLost()) throw Error('3D: ' + gl.getShaderInfoLog(x)); return x; };
+  const P = v3.P = gl.createProgram(); gl.attachShader(P, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(P, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(P);
+  if (!gl.getProgramParameter(P, gl.LINK_STATUS) && !gl.isContextLost()) throw Error('3D: ' + gl.getProgramInfoLog(P));
+  v3.u = {}; for (const n of ['M', 'kind', 'px', 'lw', 'pal', 'tx']) v3.u[n] = gl.getUniformLocation(P, n);
+  const buf = (d, m) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d instanceof Float32Array ? d : new Float32Array(d), m || gl.STATIC_DRAW); return b; };
+  const at = (b, i, n, st, o, div) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, st * 4, o * 4); gl.vertexAttribDivisor(i, div || 0); };
+  const vao = f => { const a = gl.createVertexArray(); gl.bindVertexArray(a); f(); gl.bindVertexArray(null); return a; };
+  // земля
+  const gx = 90, gy = 130, G = [], id = [], e = [BB[0] - 60, BB[1] - 60, BB[2] + 60, BB[3] + 60]; v3.e = e;
+  for (let j = 0; j <= gy; j++) for (let i = 0; i <= gx; i++) { const x = e[0] + (e[2] - e[0]) * i / gx, y = e[1] + (e[3] - e[1]) * j / gy; G.push(x, y, zAt(x, y), i / gx, 1 - j / gy, 0); }
+  for (let j = 0; j < gy; j++) for (let i = 0; i < gx; i++) { const a = j * (gx + 1) + i, b = a + gx + 1; id.push(a, a + 1, b, b, a + 1, b + 1); }
+  const gb = buf(G); v3.ground = vao(() => { at(gb, 0, 3, 6, 0); at(gb, 1, 3, 6, 3); const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(id), gl.STATIC_DRAW); }); v3.gn = id.length;
+  texture(2048);
+  // стіл: полотно панелей (перші 36 вершин), далі — стійки, біми, балки
+  const A = 25 * Math.PI / 180, zc = 0.75 + Math.sin(A) * 2.45, M = [], cl = [.55, .58, .6]; box(M, 0, 0, zc, TL, 4.9, .05, A, [0, 0, 0], 0);
+  for (let i = 0; i < 5; i++) { const x = -6 + i * 3; for (const s of [-1, 1]) { const y = s * 1.45, z = zc + y * Math.tan(A) - .15; box(M, x, y, z / 2 - .3, .085, .085, z + .6, 0, cl, 1); } box(M, x, 0, zc - .16, .07, 4.4, .1, A, cl, 1); }
+  for (const s of [-1.6, -.6, .6, 1.6]) box(M, 0, s * Math.cos(A), zc + s * Math.sin(A) - .07, TL + .3, .06, .08, A, cl, 1);
+  const mb = buf(M); v3.tn = M.length / 10;
+  v3.tab = new Float32Array(tabs.length * 5); v3.tb = gl.createBuffer(); v3.table = vao(() => { at(mb, 0, 3, 10, 0); at(mb, 1, 3, 10, 3); at(mb, 2, 4, 10, 6); gl.bindBuffer(gl.ARRAY_BUFFER, v3.tb); gl.bufferData(gl.ARRAY_BUFFER, v3.tab.byteLength, gl.DYNAMIC_DRAW); at(v3.tb, 3, 4, 5, 0, 1); at(v3.tb, 4, 1, 5, 4, 1); });
+  // споруди
+  const B = []; for (const K of ktps) { const z = zAt(K.x, K.y); box(B, K.x, K.y, z + 1.35, 6, 2.6, 2.7, 0, hex('#dfe5ea'), 1); box(B, K.x, K.y, z + 2.78, 6.3, 2.9, .16, 0, hex('#2d5d86'), 1); }
+  for (const i of invs) box(B, i.x, i.y, zAt(i.x, i.y) + 1.1, 1, .4, .8, 0, hex('#f4f6f7'), 1);
+  { const z = zAt(0, YMAX + 27); box(B, 0, YMAX + 27, z + 1.5, 12, 6, 3, 0, hex('#cfd6db'), 1); }
+  for (let i = 0; i < FENCE.length; i++) { const a = FENCE[i], b = FENCE[(i + 1) % FENCE.length], n = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 6); for (let j = 0; j < n; j++) { const x = a[0] + (b[0] - a[0]) * j / n, y = a[1] + (b[1] - a[1]) * j / n; box(B, x, y, zAt(x, y) + 1.2, .1, .1, 2.5, 0, hex('#7b8791'), 1); } }
+  const bb = buf(B); v3.bn = B.length / 10; v3.build = vao(() => { at(bb, 0, 3, 10, 0); at(bb, 1, 3, 10, 3); at(bb, 2, 4, 10, 6); });
+  // кабелі
+  const qb = buf([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, -1, 0, 1, 1, 0, 0, 1, 0]);
+  v3.lines = (list, colr, dz) => { const L = []; for (const c of list) { const h = colr || hex(KN[c.k][2]); for (let i = 1; i < c.p.length; i++) { const a = c.p[i - 1], b = c.p[i], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 25)); for (let j = 0; j < n; j++) { const f = j / n, t = (j + 1) / n, x0 = a[0] + (b[0] - a[0]) * f, y0 = a[1] + (b[1] - a[1]) * f, x1 = a[0] + (b[0] - a[0]) * t, y1 = a[1] + (b[1] - a[1]) * t; L.push(x0, y0, zAt(x0, y0) + dz, 0, x1, y1, zAt(x1, y1) + dz, 0, ...h); } } }
+    const b = buf(L), a = vao(() => { at(qb, 0, 3, 3, 0); at(b, 3, 4, 11, 0, 1); at(b, 4, 4, 11, 4, 1); at(b, 5, 3, 11, 8, 1); }); return { a, b, n: L.length / 11 }; };
+  v3.dc = v3.lines(cabs.filter(c => c.k === 'dc'), null, .25); v3.big = v3.lines(cabs.filter(c => c.k !== 'dc'), null, .3); v3.sel = null; v3.selOf = null; v3.col = 0;
+  return true;
+}
+function texture(n) {
+  const gl = v3.gl, e = v3.e, ex = e[2] - e[0], ey = e[3] - e[1], c = document.createElement('canvas'), m = Math.max(ex, ey); c.width = Math.round(n * ex / m); c.height = Math.round(n * ey / m);
+  const g = c.getContext('2d'); if (!g) return false; const k = c.width / ex; g.fillStyle = '#c3cfb0'; g.fillRect(0, 0, c.width, c.height); ground(g, x => (x - e[0]) * k, y => (e[3] - y) * k, k, 1);
+  g.strokeStyle = '#a98c66'; g.lineWidth = Math.max(1, .8 * k); g.beginPath(); for (const q of cabs) if (q.k !== 'dc') line(g, q.p, x => (x - e[0]) * k, y => (e[3] - y) * k); g.stroke();
+  if (v3.tx) gl.deleteTexture(v3.tx); v3.tx = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, v3.tx); while (gl.getError()) if (gl.isContextLost()) return false;
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const ok = !gl.getError() && !gl.isContextLost(); c.width = c.height = 1; return ok;
+}
+function basis() {
+  const cp = Math.cos(cam.pit), sp = Math.sin(cam.pit), cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), f = [sy * cp, cy * cp, -sp], r = [cy, -sy, 0], u = [sy * sp, cy * sp, cp], tz = zAt(cam.x, cam.y);
+  return { f, r, u, eye: [cam.x - f[0] * cam.d, cam.y - f[1] * cam.d, tz - f[2] * cam.d], t: Math.tan(.42), tz };
+}
+function matrix() {
+  const { f, r, u, eye, t } = basis(), n = Math.max(.3, cam.d * .02), F = cam.d * 4 + 1500, as = W / H, dt = a => -(a[0] * eye[0] + a[1] * eye[1] + a[2] * eye[2]), X = 1 / (t * as), Yy = 1 / t, A = (F + n) / (F - n), B = -2 * F * n / (F - n);
+  const R = [...r, dt(r)], U = [...u, dt(u)], D = [...f, dt(f)], m = new Float32Array(16); for (let i = 0; i < 4; i++) { m[i * 4] = R[i] * X; m[i * 4 + 1] = U[i] * Yy; m[i * 4 + 2] = D[i] * A + (i === 3 ? B : 0); m[i * 4 + 3] = D[i]; } return m;
+}
+function ray(sx, sy) { const { f, r, u, eye, t, tz } = basis(), a = (2 * sx / W - 1) * t * W / H, b = (1 - 2 * sy / H) * t, d = [0, 1, 2].map(i => f[i] + r[i] * a + u[i] * b); return { eye, d, tz }; }
+function plane(sx, sy, z) { const { eye, d } = ray(sx, sy); if (d[2] > -.03) return null; const s = (z - eye[2]) / d[2]; return s > 0 ? [eye[0] + d[0] * s, eye[1] + d[1] * s] : null; }
+function hit(sx, sy, up) { let p = plane(sx, sy, up + zAt(cam.x, cam.y)); for (let i = 0; p && i < 8; i++) p = plane(sx, sy, up + zAt(p[0], p[1])); return p; }
+function draw3() {
+  const gl = v3.gl; if (!gl || gl.isContextLost()) return;
+  if (!v3.col) { tabs.forEach((t, i) => v3.tab.set([t.x, t.y, t.z, rowCol(t.row - 1), t.g], i * 5)); gl.bindBuffer(gl.ARRAY_BUFFER, v3.tb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, v3.tab); v3.col = 1; }
+  const key = sel.cab || (sel.rows.size ? [...sel.rows].join() : null);
+  if (v3.selOf !== key) { if (v3.sel) { gl.deleteBuffer(v3.sel.b); gl.deleteVertexArray(v3.sel.a); } v3.selOf = key; const pk = hex('#ff2bd6');
+    v3.sel = !key ? null : sel.cab ? v3.lines([sel.cab], pk, .5) : v3.lines([...sel.rows].map(n => { const R = rows[n - 1], a = R.y - 2.6, b = R.y + 2.6; return { p: [[R.x0, a], [R.x1, a], [R.x1, b], [R.x0, b], [R.x0, a]] }; }), pk, 1.2); }
+  const u = v3.u; gl.viewport(0, 0, c3.width, c3.height); gl.clearColor(.78, .87, .93, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.useProgram(v3.P);
+  gl.uniformMatrix4fv(u.M, false, matrix()); gl.uniform2f(u.px, c3.width / 2, c3.height / 2); gl.uniform3fv(u.pal, COL.flatMap(hex)); gl.uniform1i(u.tx, 0); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, v3.tx);
+  gl.uniform1i(u.kind, 0); gl.bindVertexArray(v3.ground); gl.drawElements(gl.TRIANGLES, v3.gn, gl.UNSIGNED_SHORT, 0);
+  gl.uniform1i(u.kind, 2); gl.bindVertexArray(v3.build); gl.drawArrays(gl.TRIANGLES, 0, v3.bn);
+  gl.uniform1i(u.kind, 1); gl.bindVertexArray(v3.table); gl.drawArraysInstanced(gl.TRIANGLES, 0, v3.fine ? v3.tn : 36, tabs.length);
+  gl.uniform1i(u.kind, 3); const ln = (o, w) => { if (!o) return; gl.uniform1f(u.lw, w * dpr); gl.bindVertexArray(o.a); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, o.n); };
+  if (cam.d < 420 || v3.all) ln(v3.dc, .8); ln(v3.big, 1.4); if (v3.sel) { gl.disable(gl.DEPTH_TEST); ln(v3.sel, 3); }
+  gl.bindVertexArray(null);
+}
+c3.addEventListener('webglcontextlost', e => { e.preventDefault(); v3.lost = (v3.lost || 0) + 1; if (v3.off || document.hidden) return; set('g3', '3D', 'bad', 'телефон забрав пам’ять під час роботи'); });
+c3.addEventListener('webglcontextrestored', () => { v3.tx = null; try { if (init3()) set('g4', '3D після втрати пам’яті', 'warn', 'відновилось'); redraw(); } catch (e) { note(e.message); } });
+function go(m) {
+  if (m === 3 && !v3.gl) { let ok = false; try { ok = init3(); } catch (e) { note(e.message); v3.gl = null; } if (!ok) { set('g3', '3D', 'bad', 'не підтримується'); say('3D на цьому телефоні не працює'); return false; } }
+  mode = m; c2.hidden = m === 3; c3.hidden = m !== 3; $('b2').classList.toggle('on', m === 2); $('b3').classList.toggle('on', m === 3); redraw(); return true;
+}
+
+/* ---------- жести ---------- */
+const pts = new Map(), done = {}; let ges = null;
+const pos = e => { const b = $('map').getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+const two = () => { const [a, b] = [...pts.values()]; return { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, d: Math.max(20, Math.hypot(b[0] - a[0], b[1] - a[1])), a: Math.atan2(b[1] - a[1], b[0] - a[0]) }; };
+const lim = (x, a, b) => Math.max(a, Math.min(b, x));
+function zoom(sx, sy, f) {
+  if (mode === 2) { const wx = v.x + (sx - W / 2) / v.k, wy = v.y - (sy - H / 2) / v.k; v.k = lim(v.k * f, .15, 120); v.x = wx - (sx - W / 2) / v.k; v.y = wy + (sy - H / 2) / v.k; }
+  else { const z = zAt(cam.x, cam.y), a = plane(sx, sy, z), d = lim(cam.d / f, 12, 2600), q = d / cam.d; if (a) { cam.x = a[0] + (cam.x - a[0]) * q; cam.y = a[1] + (cam.y - a[1]) * q; } cam.d = d; }
+}
+function pan(x0, y0, x1, y1) {
+  if (mode === 2) { v.x -= (x1 - x0) / v.k; v.y += (y1 - y0) / v.k; return; }
+  const z = zAt(cam.x, cam.y), a = plane(x0, y0, z), b = plane(x1, y1, z); if (!a || !b) return; const dx = a[0] - b[0], dy = a[1] - b[1], l = Math.hypot(dx, dy), m = cam.d * .4, q = l > m ? m / l : 1; cam.x = lim(cam.x + dx * q, BB[0], BB[2]); cam.y = lim(cam.y + dy * q, BB[1], BB[3]);
+}
+for (const c of [c2, c3]) {
+  c.addEventListener('pointerdown', e => { e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch {} pts.set(e.pointerId, pos(e)); if (pts.size === 1) ges = { p: pos(e), t: e.timeStamp, mv: 0, rot: e.button === 2 }; else if (ges) { ges.mv = 1; ges.two = two(); } });
+  c.addEventListener('pointermove', e => { if (!pts.has(e.pointerId) || !ges) return; const o = pts.get(e.pointerId), n = pos(e); pts.set(e.pointerId, n);
+    if (pts.size === 1) { if (!ges.mv && Math.hypot(n[0] - ges.p[0], n[1] - ges.p[1]) < 9) { pts.set(e.pointerId, o); return; } ges.mv = 1;
+      if (ges.rot && mode === 3) { cam.yaw += (n[0] - o[0]) * .006; cam.pit = lim(cam.pit + (n[1] - o[1]) * .005, .12, 1.55); } else { pan(o[0], o[1], n[0], n[1]); done.pan = 1; } }
+    else if (pts.size === 2 && ges.two) { const a = ges.two, b = two(); zoom(b.x, b.y, b.d / a.d);
+      if (mode === 2) pan(a.x, a.y, b.x, b.y); else { let da = b.a - a.a; da = Math.atan2(Math.sin(da), Math.cos(da)); cam.yaw += -da; cam.yaw -= (b.x - a.x) * .003; cam.pit = lim(cam.pit + (b.y - a.y) * .006, .12, 1.55); if (Math.abs(da) > .002) done.rot = 1; }
+      ges.two = b; done.pinch = 1; }
+    redraw(); });
+  const up = e => { if (!pts.has(e.pointerId)) return; pts.delete(e.pointerId); if (pts.size) { if (ges) ges.two = pts.size === 2 ? two() : null; return; } const g = ges; ges = null; if (e.type === 'pointerup' && g && !g.mv && e.timeStamp - g.t < 700) { done.tap = 1; tap(g.p[0], g.p[1]); } gest(); };
+  c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+  c.addEventListener('contextmenu', e => e.preventDefault());
+  c.addEventListener('wheel', e => { e.preventDefault(); const p = pos(e); zoom(p[0], p[1], Math.exp(-e.deltaY * .0015)); redraw(); }, { passive: false });
+}
+for (const n of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(n, e => e.preventDefault(), { passive: false });
+const gest = () => { const m = [['tap', 'дотик'], ['pan', 'рух'], ['pinch', 'щипок']], a = m.filter(x => done[x[0]]).map(x => x[1]), b = m.filter(x => !done[x[0]]).map(x => x[1]); set('ges', 'Пальці', b.length ? 'none' : 'ok', (a.join(', ') || '—') + (b.length ? '; ще спробуйте: ' + b.join(', ') : '')); };
+
+/* ---------- вибір і картка ---------- */
+const seg = (x, y, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy, t = l ? lim(((x - a[0]) * dx + (y - a[1]) * dy) / l, 0, 1) : 0; return Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t); };
+const tableAt = (x, y, tol) => { let best = null, bd = tol; for (const R of rows) { if (Math.abs(R.y - y) > TW / 2 + tol || x < R.x0 - tol || x > R.x1 + tol) continue; const d = Math.hypot(Math.max(0, Math.abs(R.y - y) - TW / 2), Math.max(0, R.x0 - x, x - R.x1)); if (d <= bd) { bd = d; best = R; } } return best; };
+function cablesAt(x, y, tol, dc) { const r = []; for (const c of cabs) { if (c.k === 'dc' && !dc) continue; const b = c.box; if (x < b[0] - tol || x > b[2] + tol || y < b[1] - tol || y > b[3] + tol) continue; let d = 1e9; for (let i = 1; i < c.p.length; i++) d = Math.min(d, seg(x, y, c.p[i - 1], c.p[i])); if (d <= tol) r.push([d, c]); } return r.sort((a, b) => a[0] - b[0]).map(q => q[1]); }
+function tap(sx, sy) {
+  let p, q, k, dc;
+  if (mode === 2) { p = q = [v.x + (sx - W / 2) / v.k, v.y - (sy - H / 2) / v.k]; k = v.k; dc = v.k > 1.6; }
+  else { p = hit(sx, sy, .3); q = hit(sx, sy, 1.6); if (!p || !q) return; k = H / (2 * Math.tan(.42) * Math.hypot(cam.d, p[0] - cam.x, p[1] - cam.y)); dc = cam.d < 420; }
+  const near = cablesAt(p[0], p[1], 14 / k, dc), on = tableAt(q[0], q[1], 0), main = near.filter(c => c.k !== 'dc');
+  let R = null, C = null;
+  if (on && !(main.length && k < 3)) R = on; else if (near.length) C = near; else R = on || tableAt(q[0], q[1], 12 / k);
+  if (R) { sel.cab = null; sel.rows.has(R.no) ? sel.rows.delete(R.no) : sel.rows.add(R.no); }
+  else { sel.rows.clear(); sel.more = C || []; sel.cab = C ? C[0] : null; }
+  if (mode === 3 && (R || C)) done.t3 = 1, set('p3', 'Дотик у 3D', 'ok', 'вибір працює');
+  card(); redraw();
+}
+const el = (t, p, ...k) => { const e = Object.assign(document.createElement(t), p || {}); e.append(...k); return e; };
+const num = x => x.toLocaleString('uk-UA', { maximumFractionDigits: 0 });
+const cen = (x, y, k) => { if (mode === 2) { v.x = x; v.y = y; if (k) v.k = k; } else { cam.x = x; cam.y = y; if (k) cam.d = H / (2 * Math.tan(.42) * k); } };
+function card() {
+  const c = $('card'), had = c.hidden; c.replaceChildren(); c.hidden = !sel.rows.size && !sel.cab;
+  const x = el('button', { textContent: '✕', onclick: () => { sel.rows.clear(); sel.cab = null; card(); redraw(); } }); x.setAttribute('aria-label', 'Закрити');
+  if (sel.rows.size) {
+    const a = [...sel.rows].sort((p, q) => p - q), n = a.reduce((s, r) => s + rows[r - 1].n, 0);
+    c.append(el('div', { className: 'row' }, el('h2', { textContent: (a.length === 1 ? 'Ряд ' + a[0] : a.length < 5 ? 'Ряди ' + a.join(', ') : 'Рядів: ' + a.length) + ' · столів: ' + n }), x));
+    c.append(el('div', { className: 'row wk' }, ...WK.map((w, i) => { const all = a.every(r => st[r - 1][i]), b = el('button', { textContent: (all ? '✓ ' : '') + w[1], onclick: () => mark(i, !all) }); b.style.borderColor = w[2]; if (all) { b.style.background = w[2]; b.style.color = '#fff'; } return b; })));
+  } else if (sel.cab) {
+    const q = sel.cab, i = sel.more.indexOf(q), m = sel.more.length, step = d => { sel.cab = sel.more[(i + d + m) % m]; card(); redraw(); };
+    const head = el('div', { className: 'row' }, el('h2', { textContent: KN[q.k][0] + ' ' + q.n }));
+    if (m > 1) { const l = el('button', { textContent: '◀', onclick: () => step(-1) }), r = el('button', { textContent: '▶', onclick: () => step(1) }); l.setAttribute('aria-label', 'Попередній'); r.setAttribute('aria-label', 'Наступний'); head.append(l, el('span', { textContent: (i + 1) + ' з ' + m }), r); }
+    head.append(x); c.append(head);
+    const kv = el('div', { className: 'kv' }); for (const [a, b] of [['Переріз', KN[q.k][1]], ['Звідки', q.a], ['Куди', q.b], ['Довжина', num(q.L) + ' м'], ['Траншея', TR[q.k]]]) kv.append(el('span', { textContent: a }), el('b', { textContent: b })); c.append(kv);
+    const b = q.box, all = () => { size(); cen((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, Math.min(W / (b[2] - b[0] + 12), H / (b[3] - b[1] + 12)) * .85); redraw(); };
+    c.append(el('div', { className: 'row' }, el('button', { textContent: 'Увесь маршрут', className: 'grow', onclick: all })));
+  }
+  size();
+}
+function bar() {
+  $('prog').replaceChildren(...WK.map((w, i) => { let n = 0; rows.forEach((R, r) => { if (st[r][i]) n += R.n; }); const d = el('i', { className: 'dot' }); d.style.background = w[2]; const p = n / tabs.length * 100; return el('span', {}, d, w[1] + ' ' + (p > 0 && p < 1 ? '<1' : Math.floor(p)) + '%'); }));
+  const n = unsent().length; $('send').textContent = 'Надіслати' + (n ? ' (' + n + ')' : ''); $('send').disabled = !J.ev.length;
+}
+let mt = 0; function say(t) { $('msg').textContent = t; $('msg').hidden = false; clearTimeout(mt); mt = setTimeout(() => $('msg').hidden = true, 3500); }
+
+/* ---------- перевірка ---------- */
+const RES = new Map(), IC = { ok: '✓', bad: '✕', warn: '!', none: '–' };
+function set(id, name, s, txt) { RES.set(id, [name, s, txt]); const L = $('list'); if (!L) return; L.replaceChildren(...[...RES.values()].map(r => el('div', { className: r[1] }, el('i', { textContent: IC[r[1]] }), el('b', { textContent: r[0] }), el('span', { textContent: r[2] })))); }
+const shareable = () => { try { return !!(navigator.canShare && navigator.share && navigator.canShare({ files: [new File(['x'], 'a.txt', { type: 'text/plain' })] })); } catch { return false; } };
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+// Будь-яка відповідь сервера — зв'язок є; «без інтернету» — лише двічі поспіль і коли сторінку тримає збережена копія.
+const limit = (p, ms, m) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(Error(m)), ms))]);
+const ping = () => limit(fetch('ping.txt?' + Date.now(), { cache: 'no-store' }), 5000).then(() => false, () => true);
+const offOpen = async () => { if (!await ping()) return false; await new Promise(r => setTimeout(r, 1200)); return ping(); };
+async function env() {
+  const p = location.protocol, web = p === 'https:';
+  set('js', 'Сторінка', 'ok', 'запустилась за ' + num(performance.now() - T0) + ' мс');
+  set('wh', 'Відкрито', web ? 'ok' : 'none', (web ? 'посилання' : p === 'http:' ? 'посилання без захисту' : 'файл') + (standalone() ? ', зі значка' : ''));
+  const sh = shareable(); set('sh', 'Надсилання файлу', sh ? 'none' : 'bad', sh ? 'доступне, натисніть «Надіслати звіт»' : 'немає, лишається «Скопіювати»');
+  gest();
+  if (!('serviceWorker' in navigator) || !isSecureContext || !web && location.hostname !== 'localhost') { set('of', 'Без інтернету', web ? 'bad' : 'none', web ? 'браузер не підтримує' : 'лише для посилання'); return; }
+  try {
+    document.head.append(el('link', { rel: 'manifest', href: 'app.webmanifest' }));
+    set('of', 'Без інтернету', 'none', 'готується…');
+    const ctl = !!navigator.serviceWorker.controller, none = await offOpen(), off = none && ctl; if (off) lsSet('off', '1');
+    if (none && !ctl) { set('of', 'Без інтернету', 'none', 'немає зв’язку, копію ще не збережено'); return; }
+    const was = lsGet('off') === '1'; if (was) { set('of', 'Без інтернету', 'ok', off ? 'відкрилось без інтернету' : 'уже відкривалось без інтернету'); if (off) return; }
+    await navigator.serviceWorker.register('sw.js'); await limit(navigator.serviceWorker.ready, 20000, 'копія не збереглась');
+    if (!was) set('of', 'Без інтернету', 'none', 'готово: вимкніть інтернет і відкрийте ще раз');
+  } catch (e) { set('of', 'Без інтернету', 'bad', String(e.message).slice(0, 90)); }
+}
+const frames = (n, f) => new Promise(ok => { const t = []; let i = 0, p = 0, guard = setTimeout(() => { i = n + 1; ok(t.length > 3 ? sum() : null); }, 8000), sum = () => { t.sort((a, b) => a - b); return { fps: 1000 / (t.reduce((a, b) => a + b, 0) / t.length), low: 1000 / t[Math.floor(t.length * .9)] }; }; const s = now => { if (i > n) return; if (i) t.push(now - p); p = now; if (i++ >= n) { clearTimeout(guard); return ok(sum()); } f(i / n); requestAnimationFrame(s); }; requestAnimationFrame(s); });
+const rate = r => !r ? ['bad', 'не встигло'] : [r.fps >= 24 ? 'ok' : r.fps >= 12 ? 'warn' : 'bad', num(r.fps) + ' кадрів/с, найгірше ' + num(r.low)];
+let busy = false;
+async function run() {
+  if (busy) return; busy = true; $('run').disabled = true; $('chk').hidden = true; const keep = { m: mode, v: { ...v }, c: { ...cam }, r: [...sel.rows], q: sel.cab };
+  try {
+    RES.delete('crash'); lsSet('try', 'план 2D'); sel.rows.clear(); sel.cab = null; card(); size(); fit(); go(2); say('Перевірка 2D…');
+    const a = await frames(45, t => { v.k = .5 + 3 * t; draw2(true); }); set('d2', 'План 2D, усі кабелі', ...rate(a));
+    fit(); const b = await frames(45, () => { v.x += .5; draw2(); }); set('d1', 'План 2D, звичайно', ...rate(b));
+    say('Перевірка 3D…'); fit(); v3.off = true; lsSet('try', 'запуск 3D');
+    if (go(3)) {
+      const gl = v3.gl, look = t => { cam.d = 900 - 780 * t; cam.yaw = t * 2.2; cam.pit = .9 - .4 * t; draw3(); };
+      const gone = ['bad', 'телефон забрав пам’ять'], meas = async (fine, name) => { lsSet('try', name); const l = v3.lost || 0, dead = gl.isContextLost(); v3.fine = fine; const r = await frames(70, look); return dead || gl.isContextLost() || (v3.lost || 0) !== l ? gone : rate(r); };
+      v3.all = true; const x = await meas(true, '3D, повні столи'), y = await meas(false, '3D, спрощені столи'); v3.fine = true; v3.all = false;
+      set('g3', '3D, повні столи', ...x); set('g2', '3D, спрощені столи', ...y);
+      const mx = gl.getParameter(gl.MAX_TEXTURE_SIZE); if (gl.isContextLost()) set('t3', '3D, велика картинка', 'none', 'не перевірено'); else if (mx >= 4096) { lsSet('try', '3D, велика картинка'); const ok = texture(4096); if (ok) draw3(); await new Promise(r => setTimeout(r, 300)); const alive = ok && !gl.isContextLost(); set('t3', '3D, велика картинка', alive ? 'ok' : 'warn', alive ? 'поміщається' : 'завелика, потрібна менша'); lsSet('try', ''); if (!gl.isContextLost()) texture(2048); } else set('t3', '3D, велика картинка', 'warn', 'найбільша ' + mx);
+    }
+  } catch (e) { note(e.message); } finally { lsSet('try', ''); setTimeout(() => { v3.off = false; }, 1000); }
+  Object.assign(v, keep.v); Object.assign(cam, keep.c); go(keep.m); keep.r.forEach(n => sel.rows.add(n)); sel.cab = keep.q; card(); redraw(); $('msg').hidden = true; $('run').disabled = false; $('run').textContent = 'Повторити'; $('chk').hidden = false; $('chk').scrollTop = 0; busy = false;
+}
+const stamp = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + '_' + z(d.getHours()) + z(d.getMinutes()); };
+function report() {
+  const L = ['ЗВІТ ПЕРЕВІРКИ ТЕЛЕФОНА', stamp(), 'Телефон: ' + ($('who').value.trim() || '—'), 'Звідки: ' + ($('from').value.trim() || '—'), ''];
+  for (const [n, s, t] of RES.values()) L.push(IC[s] + ' ' + n + ': ' + t);
+  L.push('', 'Екран: ' + innerWidth + '×' + innerHeight + ' ×' + (devicePixelRatio || 1), navigator.userAgent + ' · дотиків ' + navigator.maxTouchPoints); return L.join('\n');
+}
+const journal = () => 'ЖУРНАЛ БУДІВНИЦТВА\n' + stamp() + '\nЗаписів: ' + J.ev.length + '\n=====\n' + JSON.stringify({ v: 1, plan: J.plan, ev: J.ev });
+let sharing = false;
+async function send(text, name) { if (sharing) return false; sharing = true; try { return await give(text, name); } finally { sharing = false; } }
+// true — телефон підтвердив передачу; збереження файлу сторінка перевірити не може, тож записи лишаються ненадісланими.
+async function give(text, name) {
+  const f = new File([text], name, { type: 'text/plain' });
+  if (shareable()) try { await navigator.share({ files: [f] }); set('sh', 'Надсилання файлу', 'ok', 'файл передано'); return true; }
+  catch (e) { if (e.name === 'AbortError' || e.name === 'InvalidStateError') return false; set('sh', 'Надсилання файлу', 'bad', e.name); }
+  try { const u = URL.createObjectURL(f), a = el('a', { href: u, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); $('out').value = text; $('out').hidden = false; set('sh', 'Надсилання файлу', 'warn', 'не передано: перевірте «Завантаження» або скопіюйте текст'); say('Перевірте «Завантаження»'); return false; } catch (e) { note(e.message); return false; }
+}
+$('b2').onclick = () => go(2); $('b3').onclick = () => go(3); $('fit').onclick = () => { fit(); redraw(); };
+$('bc').onclick = () => $('chk').hidden = false; $('cx').onclick = () => { $('chk').hidden = true; size(); redraw(); };
+$('run').onclick = run;
+$('send').onclick = async () => { const ids = J.ev.map(e => e.id); if (await send(journal(), 'zhurnal_' + stamp() + '.txt') === true) { J.sent = [...new Set([...J.sent, ...ids])]; save(); bar(); } };
+$('rep').onclick = () => send(report(), 'zvit_' + stamp() + '.txt');
+$('cp').onclick = async () => { const t = report(), o = $('out'); o.value = t; o.hidden = false; let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch { try { o.focus(); o.select(); ok = document.execCommand('copy'); } catch {} } say(ok ? 'Скопійовано' : 'Виділіть текст і скопіюйте'); };
+for (const i of ['who', 'from']) $(i).oninput = () => lsSet(i, $(i).value);
+$('ph').onclick = () => { set('ph', 'Фото', 'none', 'ще не отримано'); $('fph').click(); }; $('add').onclick = () => { set('add', 'Журнал з файлу', 'none', 'ще не отримано'); $('fj').click(); };
+$('fph').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const u = URL.createObjectURL(f); try { const im = new Image(); im.src = u; await im.decode(); const q = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), c = el('canvas'); c.width = Math.round(im.naturalWidth * q); c.height = Math.round(im.naturalHeight * q); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .75)); set('ph', 'Фото', 'ok', num(f.size / 1024) + ' → ' + num(b.size / 1024) + ' КБ'); } catch (x) { set('ph', 'Фото', 'bad', 'не читається: ' + (f.type || 'невідомий вид')); } finally { URL.revokeObjectURL(u); } };
+$('fj').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; let n = -1; try { const t = await f.text(); n = merge(JSON.parse(t.slice(t.indexOf('=====') + 5))); } catch {} set('add', 'Журнал з файлу', n < 0 ? 'bad' : 'ok', n < 0 ? 'це не журнал цього плану' : 'додано записів: ' + n); };
+$('geo').onclick = () => { if (!navigator.geolocation) return set('geo', 'Місце', 'bad', 'немає'); set('geo', 'Місце', 'none', 'шукаю…'); const w = setTimeout(() => set('geo', 'Місце', 'bad', 'браузер не відповів'), 45000); navigator.geolocation.getCurrentPosition(p => (clearTimeout(w), set('geo', 'Місце', 'ok', 'точність ±' + num(p.coords.accuracy) + ' м')), e => (clearTimeout(w), set('geo', 'Місце', 'bad', e.code === 1 ? 'не дозволено' : e.code === 3 ? 'не встигло' : 'не знайдено')), { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }); };
+$('app').hidden = false; $('cold').remove();
+size(); fit(); bar(); draw2(); new ResizeObserver(() => { if (!busy) { size(); mode === 3 ? draw3() : draw2(); } }).observe($('map'));
+env(); loadMem();
+</script>
+</body>
+</html>
